@@ -24,7 +24,7 @@ export class DemoController {
       provider: live ? config.provider : 'mock',
       model: config.provider === 'gemini' ? config.geminiModel : config.provider === 'claude' ? config.claudeModel : 'offline',
       prompt: PROMPT_VERSION,
-      fallback: { last_error: providerStatus.lastError, last_error_at: providerStatus.at, last_ok_at: providerStatus.lastOk },
+      fallback: { last_error: providerStatus.lastError, last_error_at: providerStatus.at, last_ok_at: providerStatus.lastOk, recent: providerStatus.recent },
     };
   }
 
