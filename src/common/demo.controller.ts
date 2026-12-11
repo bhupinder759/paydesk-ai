@@ -17,7 +17,8 @@ export class DemoController {
   @Get('health')
   async health() {
     await this.db.query('SELECT 1');
-    return { ok: true, provider: config.provider, prompt: PROMPT_VERSION };
+    const live = config.provider === 'gemini' ? !!config.geminiApiKey : config.provider === 'claude' ? !!process.env.ANTHROPIC_API_KEY : true;
+    return { ok: true, provider: live ? config.provider : 'mock', prompt: PROMPT_VERSION };
   }
 
   @Get('policies')

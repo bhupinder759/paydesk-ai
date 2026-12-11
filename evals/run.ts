@@ -71,7 +71,7 @@ async function main() {
   const useJudge = process.argv.includes('--judge') && providerName !== 'mock';
   const db = new DbService(process.env.EVAL_DATABASE_URL ?? 'postgres://localhost:5432/paydesk_eval');
   await db.migrate();
-  const provider = createProvider(providerName);
+  const provider = createProvider(providerName, false); // no silent fallback while measuring
   const policies = new PolicyService();
 
   const rows: any[] = [];

@@ -66,3 +66,16 @@ describe('gemini provider mapping', () => {
     await expect(g.complete({ system: '', messages: [], tools: [] })).rejects.toThrow(/Gemini 429/);
   });
 });
+
+import { FallbackProvider } from '../src/agent/providers/fallback.provider';
+import { MockProvider } from '../src/agent/providers/mock.provider';
+
+describe('fallback provider', () => {
+  it('answers with the backup when the primary is rate limited, and labels it', async () => {
+    const failing = { name: 'gemini', complete: async () => { throw new Error('Gemini 429: quota'); } };
+    const p = new FallbackProvider(failing, new MockProvider(), () => {});
+    const res = await p.complete({ system: '', messages: [{ role: 'user', content: [{ type: 'text', text: '<ticket>charged twice</ticket>' }] }], tools: [] });
+    expect(res.model).toMatch(/fallback: gemini unavailable/);
+    expect(res.stopReason).toBe('tool_use');
+  });
+});
