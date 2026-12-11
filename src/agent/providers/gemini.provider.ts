@@ -70,11 +70,16 @@ export class GeminiProvider implements LlmProvider {
         cacheReadTokens: json.usageMetadata?.cachedContentTokenCount,
       },
       model: this.model,
+      // Gemini 3+ thinking models attach a thoughtSignature to function calls; it must come back unchanged.
+      raw: { provider: 'gemini', content: parts },
     };
   }
 }
 
 function toGemini(m: ChatMessage) {
+  if (m.role === 'assistant' && m.raw?.provider === 'gemini') {
+    return { role: 'model', parts: m.raw.content as unknown[] };
+  }
   const parts = m.content.map((b) => {
     switch (b.type) {
       case 'text':

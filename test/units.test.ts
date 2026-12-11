@@ -64,6 +64,27 @@ describe('gemini provider mapping', () => {
     expect(refund.parameters.properties.amount_paise.minimum).toBe(1);
   });
 
+  it('sends its own assistant parts back unchanged (thought signatures)', async () => {
+    const bodies: any[] = [];
+    const parts = [{ functionCall: { name: 'get_order', args: { order_id: 'ord_1' } }, thoughtSignature: 'sig-abc' }];
+    const fakeFetch = (async (_u: string, init: any) => {
+      bodies.push(JSON.parse(init.body));
+      return new Response(JSON.stringify({ candidates: [{ content: { parts }, finishReason: 'STOP' }] }), { status: 200 });
+    }) as unknown as typeof fetch;
+    const g = new GeminiProvider('k', 'm', fakeFetch);
+    const first = await g.complete({ system: '', messages: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }], tools: [] });
+    await g.complete({
+      system: '',
+      messages: [
+        { role: 'user', content: [{ type: 'text', text: 'hi' }] },
+        { role: 'assistant', content: first.content, raw: first.raw },
+        { role: 'user', content: [{ type: 'tool_result', id: 'x', name: 'get_order', output: '{}' }] },
+      ],
+      tools: [],
+    });
+    expect(bodies[1].contents[1].parts[0].thoughtSignature).toBe('sig-abc');
+  });
+
   it('reports rate limits clearly', async () => {
     const fakeFetch = (async () => new Response('quota', { status: 429 })) as unknown as typeof fetch;
     const g = new GeminiProvider('k', 'm', fakeFetch);
