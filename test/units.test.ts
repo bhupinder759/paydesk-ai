@@ -57,7 +57,11 @@ describe('gemini provider mapping', () => {
     const res = await g.complete({ system: 's', messages: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }], tools: TOOL_SPECS });
     expect(res.stopReason).toBe('tool_use');
     expect(res.content[0]).toMatchObject({ type: 'tool_call', name: 'get_order', input: { order_id: 'ord_1' } });
-    expect(JSON.stringify(sent.tools)).not.toContain('additionalProperties');
+    const sentJson = JSON.stringify(sent.tools);
+    expect(sentJson).not.toContain('additionalProperties');
+    expect(sentJson).not.toContain('exclusiveMinimum');
+    const refund = sent.tools[0].functionDeclarations.find((f: any) => f.name === 'propose_refund');
+    expect(refund.parameters.properties.amount_paise.minimum).toBe(1);
   });
 
   it('reports rate limits clearly', async () => {

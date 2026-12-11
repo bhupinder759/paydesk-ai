@@ -88,16 +88,31 @@ function toGemini(m: ChatMessage) {
   return { role: m.role === 'assistant' ? 'model' : 'user', parts };
 }
 
-/** Gemini accepts an OpenAPI subset: drop keys it rejects (additionalProperties, $schema). */
-function stripUnsupported(schema: unknown): unknown {
+/** Keys Gemini's Schema object accepts (an OpenAPI subset). Everything else is dropped. */
+const GEMINI_SCHEMA_KEYS = new Set([
+  'type', 'format', 'description', 'nullable', 'enum', 'properties', 'required', 'items',
+  'minItems', 'maxItems', 'minimum', 'maximum', 'minLength', 'maxLength', 'pattern', 'anyOf', 'title', 'default',
+]);
+
+/**
+ * Converts a JSON Schema (from zod) to what Gemini accepts: unknown keys such as
+ * additionalProperties or exclusiveMinimum (from z.positive()) make the whole request fail with 400.
+ */
+export function stripUnsupported(schema: unknown): unknown {
   if (Array.isArray(schema)) return schema.map(stripUnsupported);
-  if (schema && typeof schema === 'object') {
-    const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(schema)) {
-      if (k === 'additionalProperties' || k === '$schema') continue;
-      out[k] = stripUnsupported(v);
+  if (!schema || typeof schema !== 'object') return schema;
+  const src = schema as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(src)) {
+    if (k === 'properties' && v && typeof v === 'object') {
+      out.properties = Object.fromEntries(Object.entries(v).map(([name, sub]) => [name, stripUnsupported(sub)]));
+    } else if (k === 'exclusiveMinimum' && typeof v === 'number' && src.minimum === undefined) {
+      out.minimum = src.type === 'integer' ? v + 1 : v;
+    } else if (k === 'exclusiveMaximum' && typeof v === 'number' && src.maximum === undefined) {
+      out.maximum = src.type === 'integer' ? v - 1 : v;
+    } else if (GEMINI_SCHEMA_KEYS.has(k)) {
+      out[k] = k === 'items' || k === 'anyOf' ? stripUnsupported(v) : v;
     }
-    return out;
   }
-  return schema;
+  return out;
 }
