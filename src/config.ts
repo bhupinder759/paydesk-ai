@@ -12,7 +12,7 @@ export const config = {
   databaseUrl: process.env.DATABASE_URL ?? 'postgres://localhost:5432/paydesk',
   provider: (process.env.LLM_PROVIDER ?? 'mock') as ProviderName,
   geminiApiKey: process.env.GEMINI_API_KEY ?? '',
-  geminiModel: process.env.GEMINI_MODEL ?? 'gemini-2.5-flash',
+  geminiModel: process.env.GEMINI_MODEL ?? 'gemini-3.8-flash',
   claudeModel: process.env.CLAUDE_MODEL ?? 'claude-opus-5-5',
   webhookSecret: process.env.WEBHOOK_SECRET ?? 'change-me',
   adminToken: process.env.ADMIN_TOKEN ?? 'demo-admin',
