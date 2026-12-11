@@ -220,7 +220,7 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
     <div class="stats reveal d3">
       <div class="stat"><b data-count="6">0</b><span>typed tools, schema-validated</span></div>
       <div class="stat"><b><span data-count="12">0</span>/12</b><span>golden eval cases passing</span></div>
-      <div class="stat"><b data-count="31">0</b><span>tests, incl. race conditions</span></div>
+      <div class="stat"><b data-count="34">0</b><span>tests, incl. race conditions</span></div>
       <div class="stat"><b>0</b><span>refunds without a human</span></div>
     </div>
   </section>
@@ -327,7 +327,7 @@ function renderInbox() {
       if (running) return;
       document.querySelectorAll('.ticket').forEach((x) => x.classList.remove('active'));
       b.classList.add('active');
-      runTicket(t);
+      runTicket({ ...t, sample: true });
     };
     $('inbox').appendChild(b);
   }
@@ -408,6 +408,8 @@ async function runTicket(t) {
   timerInt = setInterval(() => { $('timer').textContent = ((performance.now() - t0) / 1000).toFixed(1) + 's'; }, 100);
 
   let data, res;
+  // Sample tickets start from fresh demo data, so an earlier visitor's refund doesn't block this run.
+  if (t.sample) { try { await fetch('/api/demo/reset', { method: 'POST' }); } catch {} }
   try {
     res = await fetch('/api/tickets', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ customer_email: t.email, subject: t.subject, body: t.body }) });
     data = await res.json();
