@@ -1,0 +1,36 @@
+import { Controller, Get, HttpException, HttpStatus, Inject, Post } from '@nestjs/common';
+import { config } from '../config';
+import { DbService } from '../db/db.service';
+import { seed } from '../db/seed';
+import { PolicyService } from '../policies/policy.service';
+import { PROMPT_VERSION } from '../agent/agent';
+
+let lastReset = 0;
+
+@Controller('api')
+export class DemoController {
+  constructor(
+    @Inject(DbService) private readonly db: DbService,
+    @Inject(PolicyService) private readonly policies: PolicyService,
+  ) {}
+
+  @Get('health')
+  async health() {
+    await this.db.query('SELECT 1');
+    return { ok: true, provider: config.provider, prompt: PROMPT_VERSION };
+  }
+
+  @Get('policies')
+  allPolicies() {
+    return this.policies.all();
+  }
+
+  /** Puts the demo data back (refunds used up by visitors). At most once a minute. */
+  @Post('demo/reset')
+  async reset() {
+    if (Date.now() - lastReset < 60_000) throw new HttpException({ error: 'rate_limited' }, HttpStatus.TOO_MANY_REQUESTS);
+    lastReset = Date.now();
+    await seed(this.db);
+    return { ok: true };
+  }
+}
