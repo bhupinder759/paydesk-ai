@@ -17,7 +17,7 @@ export function createProvider(name: ProviderName = config.provider, fallback = 
     primary = new ClaudeProvider(config.claudeModel);
   } else if (name === 'gemini') {
     if (!config.geminiApiKey) return warn('GEMINI_API_KEY');
-    primary = new GeminiProvider(config.geminiApiKey, config.geminiModel);
+    primary = new GeminiProvider(config.geminiApiKey, config.geminiModel, fetch, config.geminiBackupModels);
   } else {
     return new MockProvider();
   }

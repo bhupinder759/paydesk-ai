@@ -85,6 +85,20 @@ describe('gemini provider mapping', () => {
     expect(bodies[1].contents[1].parts[0].thoughtSignature).toBe('sig-abc');
   });
 
+  it('retries an overloaded model, then moves to the backup model', async () => {
+    const urls: string[] = [];
+    const fakeFetch = (async (u: string) => {
+      urls.push(u);
+      if (u.includes('/main:')) return new Response('busy', { status: 503 });
+      return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'ok' }] }, finishReason: 'STOP' }] }), { status: 200 });
+    }) as unknown as typeof fetch;
+    const g = new GeminiProvider('k', 'main', fakeFetch, ['lite'], 0);
+    const res = await g.complete({ system: '', messages: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }], tools: [] });
+    expect(urls.filter((u) => u.includes('/main:'))).toHaveLength(2);
+    expect(res.model).toBe('lite');
+    expect(res.raw?.model).toBe('lite');
+  });
+
   it('reports rate limits clearly', async () => {
     const fakeFetch = (async () => new Response('quota', { status: 429 })) as unknown as typeof fetch;
     const g = new GeminiProvider('k', 'm', fakeFetch);

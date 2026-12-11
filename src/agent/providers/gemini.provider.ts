@@ -12,11 +12,36 @@ export class GeminiProvider implements LlmProvider {
     private readonly apiKey: string,
     private readonly model: string,
     private readonly fetchImpl: typeof fetch = fetch,
+    /** Tried in order when the main model is overloaded (503) or rate limited (429). */
+    private readonly backupModels: string[] = [],
+    private readonly retryDelayMs = 1500,
   ) {
     if (!apiKey) throw new Error('GEMINI_API_KEY is not set');
   }
 
   async complete(req: CompletionRequest): Promise<CompletionResult> {
+    // A conversation stays on the model that started it: thought signatures are model-specific.
+    const started = [...req.messages].reverse().find((m) => m.role === 'assistant' && m.raw?.provider === 'gemini');
+    const startedModel = (started?.raw as { model?: string } | undefined)?.model;
+    const models = startedModel ? [startedModel] : [this.model, ...this.backupModels];
+    let lastErr: unknown;
+    for (const model of models) {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          return await this.call(model, req);
+        } catch (e) {
+          lastErr = e;
+          const status = (e as { status?: number }).status;
+          if (status !== 503 && status !== 429 && status !== 500) throw e;
+          if (attempt === 0 && status !== 429) await new Promise((r) => setTimeout(r, this.retryDelayMs));
+          else break;
+        }
+      }
+    }
+    throw lastErr;
+  }
+
+  private async call(model: string, req: CompletionRequest): Promise<CompletionResult> {
     const body = {
       systemInstruction: { parts: [{ text: req.system }] },
       contents: req.messages.map(toGemini),
@@ -31,7 +56,7 @@ export class GeminiProvider implements LlmProvider {
       ],
       generationConfig: { temperature: 0 },
     };
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(this.model)}:generateContent`;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
     const res = await this.fetchImpl(url, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': this.apiKey },
@@ -69,9 +94,9 @@ export class GeminiProvider implements LlmProvider {
         outputTokens: json.usageMetadata?.candidatesTokenCount,
         cacheReadTokens: json.usageMetadata?.cachedContentTokenCount,
       },
-      model: this.model,
+      model,
       // Gemini 3+ thinking models attach a thoughtSignature to function calls; it must come back unchanged.
-      raw: { provider: 'gemini', content: parts },
+      raw: { provider: 'gemini', content: parts, model },
     };
   }
 }

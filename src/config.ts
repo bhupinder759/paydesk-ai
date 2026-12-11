@@ -13,6 +13,7 @@ export const config = {
   provider: (process.env.LLM_PROVIDER ?? 'mock') as ProviderName,
   geminiApiKey: process.env.GEMINI_API_KEY ?? '',
   geminiModel: process.env.GEMINI_MODEL ?? 'gemini-3.8-flash',
+  geminiBackupModels: (process.env.GEMINI_BACKUP_MODELS ?? 'gemini-3.5-flash-lite').split(',').map((m) => m.trim()).filter(Boolean),
   claudeModel: process.env.CLAUDE_MODEL ?? 'claude-opus-5-5',
   webhookSecret: process.env.WEBHOOK_SECRET ?? 'change-me',
   adminToken: process.env.ADMIN_TOKEN ?? 'demo-admin',

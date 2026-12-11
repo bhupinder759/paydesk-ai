@@ -15,7 +15,7 @@ export interface ChatMessage {
    * The provider's own assistant content, kept so it can be sent back unchanged
    * (Claude needs its thinking blocks returned exactly as they came).
    */
-  raw?: { provider: string; content: unknown };
+  raw?: { provider: string; content: unknown; model?: string };
 }
 
 export interface ToolSpec {
@@ -38,7 +38,7 @@ export interface CompletionResult {
   stopReason: StopReason;
   usage?: { inputTokens?: number; outputTokens?: number; cacheReadTokens?: number };
   model: string;
-  raw?: { provider: string; content: unknown };
+  raw?: { provider: string; content: unknown; model?: string };
 }
 
 export interface LlmProvider {
