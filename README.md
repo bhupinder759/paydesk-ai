@@ -4,7 +4,7 @@
 
 Built with NestJS, TypeScript and PostgreSQL. Runs on Claude (Anthropic SDK), on Gemini's free tier, or on an offline model for demos and tests.
 
-> Live demo: _add the Render URL here after deploying_ · Built by [Bhupinder Singh](https://github.com/bhupinder759)
+> **Live demo: https://paydesk-ai.onrender.com** (free tier: the first load after idle takes ~50 s) · Built by [Bhupinder Singh](https://github.com/bhupinder759)
 
 ## The problem
 
@@ -121,3 +121,10 @@ The free Render plan sleeps when idle; the first request takes about a minute.
 ## License
 
 MIT
+
+## Running on free tiers
+
+The live demo runs on Render (free web service), Neon (free Postgres) and Gemini's free API.
+Free models get overloaded, so each turn goes: `gemini-3.8-flash` → retry → `gemini-3.5-flash-lite` → the offline
+model. A ticket stays on whichever model started it, and every step in the UI shows which model produced it.
+`GET /api/health` shows the model in use and the last few model errors.

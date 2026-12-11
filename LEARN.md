@@ -88,3 +88,13 @@ primary key + `ON CONFLICT DO NOTHING` → at-least-once delivery, exactly-once 
 1. Gemini free key lagao → `npm run eval -- --provider gemini` → asli score README mein likho.
 2. Deploy (Render + Neon) → live link README aur resume mein.
 3. 60-second demo video → LinkedIn post.
+
+## Live demo (deploy ki kahani — interview mein poochhte hain)
+
+- Link: https://paydesk-ai.onrender.com — Render free + Neon free Postgres + Gemini free API.
+- Deploy mein 4 asli problems aayi, aur har ek ka fix code mein hai:
+  1. Render par IPv6 route nahi tha → `setDefaultResultOrder('ipv4first')` + DB retry at startup.
+  2. Gemini ne `exclusiveMinimum` wala JSON Schema reject kiya (400) → sirf allowed keys bhejte hain.
+  3. Gemini 3 ke "thought signatures" → model ke apne parts bina badle wapas bhejte hain.
+  4. Free model "high demand" (503) → retry, phir lighter model, phir offline model; ticket usi model par rehta hai jisne shuru kiya.
+- Yeh sab dikhane ke liye `/api/health` par last errors aur UI mein har step par model ka naam hai.
