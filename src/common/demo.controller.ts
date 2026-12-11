@@ -4,6 +4,7 @@ import { DbService } from '../db/db.service';
 import { seed } from '../db/seed';
 import { PolicyService } from '../policies/policy.service';
 import { PROMPT_VERSION } from '../agent/agent';
+import { providerStatus } from '../agent/providers/fallback.provider';
 
 let lastReset = 0;
 
@@ -18,7 +19,13 @@ export class DemoController {
   async health() {
     await this.db.query('SELECT 1');
     const live = config.provider === 'gemini' ? !!config.geminiApiKey : config.provider === 'claude' ? !!process.env.ANTHROPIC_API_KEY : true;
-    return { ok: true, provider: live ? config.provider : 'mock', prompt: PROMPT_VERSION };
+    return {
+      ok: true,
+      provider: live ? config.provider : 'mock',
+      model: config.provider === 'gemini' ? config.geminiModel : config.provider === 'claude' ? config.claudeModel : 'offline',
+      prompt: PROMPT_VERSION,
+      fallback: { last_error: providerStatus.lastError, last_error_at: providerStatus.at, last_ok_at: providerStatus.lastOk },
+    };
   }
 
   @Get('policies')

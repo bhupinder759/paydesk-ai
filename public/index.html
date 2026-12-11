@@ -341,7 +341,9 @@ document.querySelectorAll('[data-count]').forEach((el) => {
 });
 
 fetch('/api/health').then((r) => r.json()).then((h) => {
-  $('model').textContent = { mock: 'Agent online · demo model', gemini: 'Agent online · Gemini', claude: 'Agent online · Claude' }[h.provider] || `Agent online · ${h.provider}`;
+  const name = { mock: 'offline demo model', gemini: 'Gemini', claude: 'Claude' }[h.provider] || h.provider;
+  const degraded = h.provider !== 'mock' && h.fallback?.last_error && (!h.fallback.last_ok_at || h.fallback.last_ok_at < h.fallback.last_error_at);
+  $('model').textContent = degraded ? `Agent online · ${name} busy, using backup` : `Agent online · ${h.model && h.provider !== 'mock' ? h.model : name}`;
 }).catch(() => { $('model').textContent = 'API offline'; });
 
 function hl(v) {
@@ -366,7 +368,8 @@ function stepEl(s) {
   el.className = `step ${kind}`;
   let html = '';
   if (s.kind === 'model') {
-    html = `<div class="sh"><span class="k">model · turn ${d.turn}</span>${d.usage?.inputTokens ? `<span class="ms">${d.usage.inputTokens} in · ${d.usage.outputTokens} out</span>` : ''}</div>
+    const fb = /fallback/.test(d.model || '');
+    html = `<div class="sh"><span class="k">model · turn ${d.turn}</span><span class="tag ${fb ? 't-amber' : 't-violet'}">${esc(fb ? 'offline backup' : (d.model || ''))}</span>${d.usage?.inputTokens ? `<span class="ms">${d.usage.inputTokens} in · ${d.usage.outputTokens} out</span>` : ''}</div>
       <p class="thought">${esc(d.text || 'Deciding the next step.')}</p>`;
   } else if (s.kind === 'tool') {
     html = `<div class="sh"><span class="n">${esc(d.name)}()</span>${d.is_error ? '<span class="tag t-red">ERROR</span>' : '<span class="tag t-lime">OK</span>'}</div>
